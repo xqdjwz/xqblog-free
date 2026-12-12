@@ -1,0 +1,17 @@
+name = "xqblog"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "xqblog"
+database_id = "在这里填你自己的数据库ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "xqblog-media"
+
+# Secrets (do not put them here; configure via wrangler secret put or GitHub Secrets):
+# MASTER_KEY  – encryption key for sensitive config (>=32 random characters)
+# SETUP_TOKEN – one-time token required to initialize the first admin

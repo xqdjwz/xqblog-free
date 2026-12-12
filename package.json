@@ -1,0 +1,19 @@
+{
+  "name": "xqblog",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:local": "wrangler d1 migrations apply xqblog --local",
+    "db:remote": "wrangler d1 migrations apply xqblog --remote",
+    "deploy": "wrangler deploy",
+    "reset-password": "node reset-password.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^3.90.0"
+  },
+  "dependencies": {
+    "marked": "^18.4.1"
+  },
+  "version": "1.7.0"
+}
