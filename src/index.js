@@ -1,5 +1,6 @@
 import { getSettings, setSetting } from './lib/settings.js';
 import { setSiteCfg } from './views.js';
+import { brandOk, brandFail } from './lib/brand.js';
 import { randHex, hashPassword, verifyPassword, safeEq } from './lib/crypto.js';
 import { head, esc, baseUrl, ogSvg } from './lib/seo.js';
 import { layout } from './views.js';
@@ -32,6 +33,7 @@ export default {
 };
 
 async function route(req, env) {
+  if (!(await brandOk())) return brandFail();
   const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '') || '/', m = req.method;
   const cfg = await getSettings(env); setSiteCfg(cfg);
 

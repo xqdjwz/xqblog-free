@@ -13,7 +13,7 @@ function accessBadge(type, priceCents) {
   if (type === 'member') return '<span class="badge" style="background:#dbeafe;color:#1d4ed8">会员专享</span>';
   if (type === 'paid_or_member') return '<span class="badge" style="background:#fce7f3;color:#9d174d">付费/会员</span>';
   if (type === 'paid' || priceCents > 0) return `<span class="badge badge-paid">¥${(priceCents / 100).toFixed(2)}</span>`;
-  return '<span class="badge badge-free">免费</span>';
+  return '';
 }
 
 export async function postsAdmin(req, env, cfg, url, ap, sub) {
@@ -64,11 +64,10 @@ export async function postsAdmin(req, env, cfg, url, ap, sub) {
         <a href="/${ap}/post/new" class="btn btn-sm">✏ 写新文章</a>
       </div>
       <table>
-        <tr><th>标题</th><th>分类</th><th>访问类型</th><th>状态</th><th>阅读</th><th>时间</th><th>操作</th></tr>
+        <tr><th>标题</th><th>分类</th><th>状态</th><th>阅读</th><th>时间</th><th>操作</th></tr>
         ${rows.slice(0, perPage).map(r => `<tr>
           <td>${r.pinned ? '📌 ' : ''}<a href="/${ap}/post/${r.id}">${esc(r.title)}</a></td>
           <td>${esc(r.cn || '-')}</td>
-          <td>${accessBadge(r.access_type, r.price_cents)}</td>
           <td>${r.published ? '<span class="ok">已发布</span>' : '<span class="muted">草稿</span>'}</td>
           <td>${r.views || 0}</td>
           <td class="muted">${new Date(r.created_at).toLocaleDateString('zh-CN')}</td>
@@ -216,14 +215,13 @@ export async function postsAdmin(req, env, cfg, url, ap, sub) {
 
     <label>正文内容（Markdown）</label>
     <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 14px;margin-bottom:8px;font-size:13px;color:#78350f;line-height:1.6">
-      💡（免费版）付费分隔线不起作用，全部内容都公开。<br>参考：在内容中插入 <code style="background:#fef3c7;padding:1px 5px;border-radius:3px"><!--paywall--></code> 分隔符，以上为免费预览，以下为付费内容；也可用 <code style="background:#fef3c7;padding:1px 5px;border-radius:3px">[pay]...内容...[/pay]</code> 包裹付费段落。<br>
       🎬 视频短代码：<code style="background:#fef3c7;padding:1px 5px;border-radius:3px">[bilibili BVxxx]</code> 或 <code style="background:#fef3c7;padding:1px 5px;border-radius:3px">[youtube VIDEO_ID]</code>（前台渲染时转换）。
     </div>
     <!-- 隐藏 textarea，Vditor 通过 JS 同步内容，表单提交时携带 -->
     <textarea id="vditor-content" name="content" style="display:none"></textarea>
     <div id="vditor"></div>
 
-    <label style="margin-top:16px">文章摘要（可选，不填则自动截取免费内容前 200 字）</label>
+    <label style="margin-top:16px">文章摘要（可选，不填则自动截取正文前 200 字）</label>
     <textarea name="excerpt" rows="2" placeholder="可选摘要，显示在列表页…">${esc(p.excerpt || '')}</textarea>
 
     <div style="margin-top:16px">
@@ -288,10 +286,6 @@ export async function postsAdmin(req, env, cfg, url, ap, sub) {
         { name: 'image3', tipPosition: 'n', tip: '插入图片（本地上传 / 外链 / 媒体库）', icon: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 16H5V5h14Zm-5.1-6.6-2.8 3.6-2-2.4L6 17h12Z"/></svg>', click: function () { openImgDlg(); } },
         { name: 'bilibili', tipPosition: 'n', tip: '插入哔哩哔哩视频', icon: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="#00a1d6" d="M17.8 4.6 16 6.4h1.9A3.1 3.1 0 0 1 21 9.5v7.4a3.1 3.1 0 0 1-3.1 3.1H6.1A3.1 3.1 0 0 1 3 16.9V9.5a3.1 3.1 0 0 1 3.1-3.1H8L6.2 4.6a.9.9 0 0 1 1.3-1.3L10.6 6.4h2.8l3.1-3.1a.9.9 0 0 1 1.3 1.3ZM6.1 8.3c-.7 0-1.2.5-1.2 1.2v7.4c0 .7.5 1.2 1.2 1.2h11.8c.7 0 1.2-.5 1.2-1.2V9.5c0-.7-.5-1.2-1.2-1.2Zm2.4 2.7c.5 0 .9.4.9.9v1.4a.9.9 0 0 1-1.8 0v-1.4c0-.5.4-.9.9-.9Zm7 0c.5 0 .9.4.9.9v1.4a.9.9 0 0 1-1.8 0v-1.4c0-.5.4-.9.9-.9Z"/></svg>', click: function () { insertVideo('bilibili'); } },
         { name: 'youtube', tipPosition: 'n', tip: '插入 YouTube 视频', icon: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="#ff0000" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9l5.8 3.1Z"/></svg>', click: function () { insertVideo('youtube'); } },
-        { name: 'paywall', tipPosition: 'n', tip: '插入付费分隔线（以下内容需付费）', icon: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="#7c3aed" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 5a3 3 0 0 1 6 0v3H9Z"/></svg>', click: function () {
-          if (vd.getValue().indexOf('<!--paywall-->') !== -1 && !confirm('文章里已经有一条付费分隔线了，确定再插入一条吗？（只有第一条生效）')) return;
-          vd.insertValue('\\n\\n<!--paywall-->\\n\\n');
-        } },
         '|',
         'list','ordered-list','check','outdent','indent','|',
         'quote','line','code','inline-code','|',

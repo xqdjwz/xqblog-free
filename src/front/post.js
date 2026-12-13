@@ -457,7 +457,7 @@ export async function postPage(req, env, cfg, url, cats, slug) {
       ${post.cat_name ? `<a class="tag" href="/category/${esc(post.cat_slug)}">${esc(post.cat_name)}</a>` : ''}
       <span>${new Date(post.created_at).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
       <span>👁 ${(post.views || 0) + 1} 阅读</span>
-      ${post.price_cents > 0 ? `<span class="price">¥${price}</span>` : '<span class="badge badge-free">免费</span>'}
+      ${post.price_cents > 0 ? `<span class="price">¥${price}</span>` : ''}
     </div>
     ${tags.length ? `<div style="margin-bottom:14px">${tags.map(t => `<span class="tag" style="margin-right:4px">${esc(t.trim())}</span>`).join('')}</div>` : ''}
     ${topAd ? `<hr class="meta-sep">${topAd}` : ''}
@@ -592,7 +592,7 @@ export async function searchPage(req, env, cfg, url, cats) {
       <p class="muted" style="margin:0 0 6px">
         ${p.cat_name ? `<span class="tag">${esc(p.cat_name)}</span> ` : ''}
         ${new Date(p.created_at).toLocaleDateString('zh-CN')}
-        ${false && p.price_cents > 0 ? `<span class="price"> ¥${(p.price_cents / 100).toFixed(2)}</span>` : '<span class="badge badge-free" style="margin-left:4px">免费</span>'}
+        ${false && p.price_cents > 0 ? `<span class="price"> ¥${(p.price_cents / 100).toFixed(2)}</span>` : ''}
       </p>
       <p style="margin:0;font-size:14px;color:#475569">${excerptHl}</p>
     </div>`;

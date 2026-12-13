@@ -1,4 +1,5 @@
 import { esc } from './lib/seo.js';
+import { BRAND } from './lib/brand.js';
 
 // ============ 全局 CSS ============
 export const CSS = `
@@ -255,6 +256,19 @@ svg.chart{font-family:inherit}
 
 // ============ 前台布局 ============
 const DARK_CSS = `
+html[data-theme=dark] .page-header,html[data-theme=dark] .post-list .post-item,html[data-theme=dark] .stat-card{background:#181b24!important;border-color:#2a2f3c!important}
+html[data-theme=dark] body,html[data-theme=dark] main,html[data-theme=dark] p,html[data-theme=dark] li,html[data-theme=dark] td,html[data-theme=dark] label,html[data-theme=dark] th{color:#d1d5db}
+html[data-theme=dark] .post-list .post-title a,html[data-theme=dark] .post-card-title a,html[data-theme=dark] .post-title,html[data-theme=dark] .post-card-title,html[data-theme=dark] .page-header h1,html[data-theme=dark] .md-content h1,html[data-theme=dark] .md-content h2,html[data-theme=dark] .md-content h3,html[data-theme=dark] .md-content h4,html[data-theme=dark] .md-content strong{color:#f3f4f6!important}
+html[data-theme=dark] .post-list .post-title a:hover,html[data-theme=dark] .post-card-title a:hover{color:#c4b5fd!important}
+html[data-theme=dark] .post-excerpt,html[data-theme=dark] .post-meta,html[data-theme=dark] .post-card-excerpt,html[data-theme=dark] .post-card-meta,html[data-theme=dark] .views{color:#a3aab8!important}
+html[data-theme=dark] [style*="color:#1e293b"],html[data-theme=dark] [style*="color:#0f172a"],html[data-theme=dark] [style*="color:#334155"],html[data-theme=dark] [style*="color:#374151"]{color:#e5e7eb!important}
+html[data-theme=dark] [style*="color:#475569"],html[data-theme=dark] [style*="color:#64748b"]{color:#a3aab8!important}
+html[data-theme=dark] [style*="background:#fff"],html[data-theme=dark] [style*="background:#f8fafc"],html[data-theme=dark] [style*="background:#faf5ff"]{background:#181b24!important}
+html[data-theme=dark] .md-content a,html[data-theme=dark] .content a{color:#a78bfa!important}
+html[data-theme=dark] .post-cover-ph{background:linear-gradient(135deg,#1f1b3a,#2a2550)!important}
+html[data-theme=dark] .banner-caption h2{color:#fff!important}
+html[data-theme=dark] footer{background:#0b0d13!important}
+
 .tbl-wrap{overflow-x:auto}
 @media(max-width:640px){
   .rtable thead{display:none}.rtable,.rtable tbody,.rtable tr,.rtable td{display:block;width:100%}
@@ -520,7 +534,7 @@ export function postListItem(p, boughtIds = [], accessType = '') {
   const badge = bought
     ? '' : false
       ? `<span class="badge badge-paid">¥${(p.price_cents / 100).toFixed(2)}</span>`
-      : '<span class="badge badge-free">免费</span>';
+      : '';
   const pinBadge = p.pinned ? '<span class="badge badge-top">📌 置顶</span>' : '';
   return `<div class="post-item">
     ${p.cover
@@ -545,7 +559,7 @@ export function postCard(p, boughtIds = [], accessType = '') {
   const badge = bought
     ? '' : false
       ? `<span class="badge badge-paid">¥${(p.price_cents / 100).toFixed(2)}</span>`
-      : '<span class="badge badge-free">免费</span>';
+      : '';
   const pinBadge = p.pinned ? '<span class="badge badge-top">📌</span>' : '';
   return `<div class="post-card">
     ${p.cover
@@ -662,7 +676,7 @@ export function adminLayout(title, sidebar, content, headExtra = '') {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} - 管理后台</title>
+<title>${esc(title)} - ${BRAND.name}</title>
 <meta name="robots" content="noindex,nofollow">
 ${headExtra}
 <style>${CSS}</style>
@@ -671,10 +685,10 @@ ${headExtra}
 <header class="admin-top">
   <div class="nav-inner" style="min-height:56px">
     <details class="sys-about">
-      <summary><span class="sys-logo">📚</span><span class="sys-txt"><b>XQBLOG 博客</b><small>系统管理后台 · ${APP_EDITION}</small></span><span class="sys-arr">⌃⌄</span></summary>
+      <summary><span class="sys-logo">${BRAND.logo}</span><span class="sys-txt"><b>${BRAND.name}</b><small>${BRAND.sub} · ${APP_EDITION}</small></span><span class="sys-arr">⌃⌄</span></summary>
       <div class="sys-pop">
-        <div class="sys-pop-h">关于 XQBLOG 博客 <span style="font-size:12px;color:#7c3aed;font-weight:600">${APP_EDITION}</span></div>
-        <div class="sys-row">ⓘ 当前版本 <b>v${APP_VERSION}</b><button type="button" class="sys-chk" onclick="chkUpd(this)">检查更新</button></div>
+        <div class="sys-pop-h">关于 ${BRAND.name} <span style="font-size:12px;color:#7c3aed;font-weight:600">${APP_EDITION}</span></div>
+        <div class="sys-row">ⓘ 当前版本 <b>v${APP_VERSION}</b>&nbsp;<span style="font-size:12px;color:#7c3aed">${APP_EDITION}</span><button type="button" class="sys-chk" onclick="chkUpd(this)">检查更新</button></div>
         <a class="sys-row" href="${GITHUB_REPO}" target="_blank" rel="noopener">↗ GitHub 仓库</a>
         <a class="sys-row" href="/" target="_blank">↗ 打开前台网站</a>
         <div class="sys-up"><b>⬆ 升级版本</b><br>可升级到 ${UPGRADE_TO}<br>请联系作者：${UPGRADE_CONTACT}</div>
