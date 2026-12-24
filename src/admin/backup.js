@@ -25,7 +25,7 @@ export async function backupAdmin(req, env, cfg, ap, sub) {
       orders: orders.results,
       settings: settings.results,
     };
-    const filename = `paidblog_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    const filename = `xqblog_backup_${new Date().toISOString().slice(0, 10)}.json`;
     return new Response(JSON.stringify(backup, null, 2), {
       headers: { 'content-type': 'application/json', 'content-disposition': `attachment;filename="${filename}"` }
     });
@@ -67,31 +67,40 @@ export async function backupAdmin(req, env, cfg, ap, sub) {
     return Response.json(files);
   }
 
-  // 导入恢复（上传 JSON）
+  // 导入恢复（上传 JSON）——按列名写入，兼容新旧版本的备份
   if (sub === '/backup/restore' && m === 'POST') {
     const f = await req.formData();
     const file = f.get('file');
     if (!file || !file.size) return Response.json({ error: '未选择文件' }, { status: 400 });
-    const data = JSON.parse(await file.text());
-    if (!data.version || !data.categories) return Response.json({ error: '备份格式不正确' }, { status: 400 });
-    // 恢复逻辑：先清空再插入（危险，实际可能需要 merge 逻辑）
-    if (f.get('mode') === 'replace') {
-      await env.DB.batch([
-        env.DB.prepare('DELETE FROM posts'),
-        env.DB.prepare('DELETE FROM categories'),
-        env.DB.prepare('DELETE FROM pages'),
-        ...data.categories.map(c => env.DB.prepare('INSERT INTO categories VALUES(?,?,?,?,?,?)').bind(c.id, c.name, c.slug, c.description, c.sort, c.parent_id)),
-        ...data.posts.map(p => env.DB.prepare('INSERT INTO posts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(p.id, p.title, p.slug, p.category_id, p.excerpt, p.content, p.price_cents, p.cover, p.seo_title, p.seo_desc, p.og_image, p.published, p.created_at, p.updated_at, p.views, p.pinned, p.tags)),
-        ...data.pages.map(pg => env.DB.prepare('INSERT INTO pages VALUES(?,?,?,?,?,?)').bind(pg.id, pg.slug, pg.title, pg.content, pg.created_at, pg.updated_at)),
-        ...(data.settings || []).map(s => env.DB.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(s.key, s.value)),
-      ]);
-    }
-    return Response.json({ ok: true });
+    let data;
+    try { data = JSON.parse(await file.text()); } catch { return Response.json({ error: '备份文件不是有效的 JSON' }, { status: 400 }); }
+    if (!data || !Array.isArray(data.categories) || !Array.isArray(data.posts)) return Response.json({ error: '备份格式不正确' }, { status: 400 });
+    const colsOf = async t => (await env.DB.prepare(`PRAGMA table_info(${t})`).all()).results.map(c => c.name);
+    const ins = async (table, rows, conflict = 'OR REPLACE') => {
+      if (!rows || !rows.length) return [];
+      const cols = await colsOf(table);
+      return rows.map(r => {
+        const ks = Object.keys(r).filter(k => cols.includes(k));
+        return env.DB.prepare(`INSERT ${conflict} INTO ${table}(${ks.join(',')}) VALUES(${ks.map(() => '?').join(',')})`).bind(...ks.map(k => r[k] === undefined ? null : r[k]));
+      });
+    };
+    const stmts = [];
+    if (f.get('mode') === 'replace') stmts.push(env.DB.prepare('DELETE FROM posts'), env.DB.prepare('DELETE FROM categories'), env.DB.prepare('DELETE FROM pages'));
+    stmts.push(...await ins('categories', data.categories));
+    stmts.push(...await ins('posts', data.posts.map(p => ({ access_type: p.access_type || (p.price_cents > 0 ? 'paid' : 'free'), ...p }))));
+    stmts.push(...await ins('pages', data.pages || []));
+    if (Array.isArray(data.orders)) stmts.push(...await ins('orders', data.orders, 'OR IGNORE'));
+    const skip = ['admin_path'];
+    stmts.push(...(data.settings || []).filter(s => s && s.key && !skip.includes(s.key)).map(s => env.DB.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(s.key, s.value)));
+    try {
+      for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+    } catch (e) { return Response.json({ error: '恢复失败：' + e.message }, { status: 500 }); }
+    return new Response(null, { status: 302, headers: { location: '/' + ap + '/backup?ok=restore' } });
   }
 
   // 备份页面
   const msg = new URL('http://x' + (req.url.includes('?') ? req.url.split('?')[1] : '')).searchParams.get('ok');
-  const content = `${msg === 'r2' ? '<div class="admin-card ok">✅ 已备份到 R2</div>' : ''}
+  const content = `${msg === 'r2' ? '<div class="admin-card ok">✅ 已备份到 R2</div>' : ''}${msg === 'restore' ? '<div class="admin-card ok">✅ 恢复完成。文章、分类、页面、订单和设置已导入（后台地址保持不变）</div>' : ''}
   <div class="admin-card">
     <h3>导出备份</h3>
     <p class="muted">导出包含：分类、文章、页面、订单、非敏感配置（不含密钥）</p>
@@ -108,7 +117,7 @@ export async function backupAdmin(req, env, cfg, ap, sub) {
   </div>
   <div class="admin-card">
     <h3>导入恢复</h3>
-    <p class="muted" style="color:#b91c1c;background:#fee2e2;padding:10px;border-radius:8px">⚠️ 恢复前请备份现有数据！</p>
+    <p class="muted" style="color:#b91c1c;background:#fee2e2;padding:10px;border-radius:8px">⚠️ 恢复前请备份现有数据！会先删除现有文章、分类、页面再导入；订单只补充不删除。新旧版本的备份都能导入。</p>
     <form method="post" action="/${ap}/backup/restore" enctype="multipart/form-data" onsubmit="return confirm('确认恢复备份？当前数据将被替换！')">
       <input type="file" name="file" accept=".json" required style="margin-bottom:8px">
       <input type="hidden" name="mode" value="replace">

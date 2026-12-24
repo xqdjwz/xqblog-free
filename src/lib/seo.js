@@ -17,7 +17,7 @@ export function canonical(cfg, url) {
 }
 
 export function head(cfg, url, m) {
-  const site = cfg.site_name || '知识付费博客';
+  const site = cfg.site_name || 'XQBLOG博客';
   const title = m.title ? `${m.title} - ${site}` : site;
   const desc = strip(m.description || cfg.site_desc || '').slice(0, 160);
   const can = canonical(cfg, url);
@@ -67,7 +67,7 @@ export function ogSvg(cfg, post, cat) {
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
 <stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
 <rect width="1200" height="630" fill="url(#g)"/>
-<text x="80" y="110" fill="#c4b5fd" font-size="34" font-family="sans-serif">${esc(cfg.site_name || '知识付费博客')}${cat ? ' · ' + esc(cat) : ''}</text>
+<text x="80" y="110" fill="#c4b5fd" font-size="34" font-family="sans-serif">${esc(cfg.site_name || 'XQBLOG博客')}${cat ? ' · ' + esc(cat) : ''}</text>
 ${lines.map((l, i) => `<text x="80" y="${240 + i * 90}" fill="#fff" font-size="68" font-weight="700" font-family="sans-serif">${esc(l)}</text>`).join('')}
 <rect x="80" y="500" rx="12" width="${price.length * 26 + 60}" height="64" fill="#facc15"/>
 <text x="110" y="545" fill="#1e1b4b" font-size="34" font-weight="700" font-family="sans-serif">${esc(price)}</text>

@@ -1,5 +1,6 @@
 import { esc } from './lib/seo.js';
 import { BRAND } from './lib/brand.js';
+import { popupHtml } from './lib/extras.js';
 
 // ============ 全局 CSS ============
 export const CSS = `
@@ -330,8 +331,10 @@ export const APP_EDITION = '免费版';
 export const UPGRADE_CONTACT = '微信 quanqiu09 · QQ群 861661915 / 237644861';
 export const UPGRADE_TO = '付费版（游客付费阅读）或 Pro 版（会员 + 用户中心）';
 export const APP_DATE = '2026-12-12';
-export const GITHUB_REPO = 'https://github.com/你的用户名/xqblog';
+export const GITHUB_REPO = 'https://github.com/xqdjwz/xqblog-free';
 let SITE_CFG = {};
+let CUR_PATH = '';
+export function setCurPath(p) { CUR_PATH = p || ''; }
 export function setSiteCfg(c) { if (c) SITE_CFG = c; }
 function contactBtns(cfg) {
   const items = [];
@@ -346,7 +349,7 @@ function contactBtns(cfg) {
 
 export function layout(headTags, body, cats = [], cfg = {}, banners = []) {
   if (!cfg || !Object.keys(cfg).length) cfg = SITE_CFG;
-  const siteName = cfg.site_name || '知识付费博客';
+  const siteName = cfg.site_name || 'XQBLOG博客';
   const avatar = cfg.site_avatar;
   const footerCopy = cfg.footer_copyright || `© ${new Date().getFullYear()} ${siteName}`;
   const icp = cfg.icp_no;
@@ -371,7 +374,7 @@ export function layout(headTags, body, cats = [], cfg = {}, banners = []) {
         label: esc(ch.name),
       })),
     })),
-    { type: 'link', href: '/page/about', label: '关于我们', children: [] },
+    ...String(cfg.nav_links || '').split(/\r?\n/).map(l => l.split('|').map(x => x.trim())).filter(a => a[0] && a[1] && /^(https?:\/\/|\/)/.test(a[1])).map(([t, h]) => ({ type: 'link', href: esc(h), label: esc(t), children: [], ext: /^https?:/.test(h) })),
   ];
 
   // 前 6 项直接展示，其余折叠进"更多▾"
@@ -386,7 +389,7 @@ export function layout(headTags, body, cats = [], cfg = {}, banners = []) {
       ).join('');
       return `<div class="nav-dropdown"><a href="${item.href}">${item.label}</a><div class="nav-dropdown-menu">${submenu}</div></div>`;
     }
-    return `<a href="${item.href}">${item.label}</a>`;
+    return `<a href="${item.href}"${item.ext ? ' target="_blank" rel="noopener"' : ''}>${item.label}</a>`;
   };
 
   const navMainHtml = mainItems.map(renderItem).join('');
@@ -467,6 +470,7 @@ ${headTags}
 </header>
 ${bannerHtml}
 <main>${body}</main>
+${popupHtml(cfg, (typeof CUR_PATH === 'string' ? CUR_PATH : ''))}
 <div class="theme-sw" role="group" aria-label="显示模式">
   <button data-m="dark" title="黑夜模式">🌙</button><button data-m="light" title="白天模式">☀️</button><button data-m="auto" title="跟随系统">🖥</button>
   ${contactBtns(cfg)}
@@ -695,7 +699,7 @@ ${headExtra}
       </div>
     </details>
     <script>
-    function chkUpd(b){b.textContent='检查中…';fetch('https://api.github.com/repos/${GITHUB_REPO.replace('https://github.com/', '')}/releases/latest').then(function(r){return r.ok?r.json():Promise.reject(r.status)}).then(function(j){var n=String(j.tag_name||'').replace(/^v/,'');b.textContent=n&&n!=='${APP_VERSION}'?'有新版本 v'+n:'已是最新版本';}).catch(function(e){b.textContent=e===404?'仓库暂无发布版本':'检查失败';});}
+    function chkUpd(b){b.textContent='检查中…';fetch(location.pathname.replace(/^(\/m-[a-f0-9]+).*/,'$1')+'/check-update').then(function(r){return r.json()}).then(function(j){b.textContent=j.msg||'检查失败';if(j.url)b.onclick=function(){open(j.url,'_blank')};}).catch(function(){b.textContent='检查失败';});}
     </script>
     <style>
     .admin-top{position:sticky;top:0;z-index:150}

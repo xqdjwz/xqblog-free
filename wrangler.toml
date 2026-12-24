@@ -5,7 +5,7 @@ compatibility_date = "2024-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "xqblog"
-database_id = "ccabfe0f-33a2-40e1-9032-c6489aced1c1"
+database_id = "在这里填你自己的数据库ID"
 migrations_dir = "migrations"
 
 [[r2_buckets]]

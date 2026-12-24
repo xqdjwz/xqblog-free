@@ -1,6 +1,7 @@
 import { marked } from 'marked';
 import { head, esc, strip, baseUrl, highlight } from '../lib/seo.js';
 import { layout, shareBar } from '../views.js';
+import { renderDownloads, DL_CSS, DL_JS } from '../lib/extras.js';
 
 // ─── cookie 解析（复用） ───────────────────────────────────────────────────────
 function parseCookies(req) {
@@ -177,7 +178,7 @@ function extractToc(html) {
 function buildCopyright(cfg, post, fullUrl) {
   const tpl = cfg.copyright_template ||
     '本文标题：{标题}，原文链接：{链接}，作者：{作者}，来源：{站点}，转载请注明。';
-  const siteName = cfg.site_name || '知识付费博客';
+  const siteName = cfg.site_name || 'XQBLOG博客';
   const author = cfg.site_author || siteName;
   const text = tpl
     .replace('{标题}', post.title)
@@ -192,7 +193,15 @@ function buildCopyright(cfg, post, fullUrl) {
 
 // ─── 服务端 Markdown 渲染（不再依赖浏览器 CDN） ───────────────────────────────
 function renderMd(md) {
-  let html = marked.parse(md || '', { gfm: true, breaks: true, async: false });
+  const renderer = {
+    link({ href, title, text, tokens, autolink }) {
+      const body = autolink ? text : this.parser.parseInline(tokens);
+      const external = /^https?:\/\//i.test(String(href || ''));
+      const attrs = external ? ' target="_blank" rel="noopener noreferrer nofollow"' : ' target="_blank"';
+      return `<a href="${href}"${title ? ` title="${title}"` : ''}${attrs}>${body}</a>`;
+    },
+  };
+  let html = marked.parse(md || '', { gfm: true, breaks: true, async: false, renderer });
   let n = 0;
   html = html.replace(/<h([23])([^>]*)>/g, (m, lv, attrs) => `<h${lv} id="h-${++n}"${attrs.replace(/\sid="[^"]*"/, '')}>`);
   return html;
@@ -262,7 +271,13 @@ export async function postPage(req, env, cfg, url, cats, slug) {
   const post = await env.DB.prepare(
     'SELECT p.*,c.name cat_name,c.slug cat_slug FROM posts p LEFT JOIN categories c ON c.id=p.category_id WHERE p.slug=? AND p.published=1'
   ).bind(slug).first();
-  if (!post) return null;
+  if (!post) {
+    let hit = null;
+    if (/^\d+$/.test(slug)) hit = await env.DB.prepare('SELECT slug FROM posts WHERE id=? AND published=1').bind(+slug).first();
+    if (!hit) hit = await env.DB.prepare("SELECT slug FROM posts WHERE old_slug=? AND old_slug<>'' AND published=1").bind(slug).first().catch(() => null);
+    if (hit && hit.slug !== slug) return new Response(null, { status: 301, headers: { location: '/p/' + encodeURIComponent(hit.slug) } });
+    return null;
+  }
 
   post.price_cents = 0; post.access_type = 'free'; // 免费版：所有文章都是免费的
   const unlocked = true;
@@ -323,8 +338,10 @@ export async function postPage(req, env, cfg, url, cats, slug) {
   if (paidRaw === null && post.price_cents > 0 && (post.access_type || 'paid') !== 'free') { paidRaw = freeRaw; freeRaw = ''; };
 
   // 2. 视频短代码替换
-  const freeProcessed = processVideoShortcodes(freeRaw, cfg.video_autoplay !== '0');
-  const paidProcessed = paidRaw ? processVideoShortcodes(paidRaw, cfg.video_autoplay !== '0') : null;
+  const freeProcessed = renderDownloads(processVideoShortcodes(freeRaw, cfg.video_autoplay !== '0'));
+  const paidProcessed = paidRaw ? renderDownloads(processVideoShortcodes(paidRaw, cfg.video_autoplay !== '0')) : null;
+  // 付费部分里的下载卡片：未解锁时只显示“锁住”的卡片（不含下载地址）
+  const lockedDl = (!unlocked && paidRaw) ? (paidRaw.match(/\[download\b[^\]]*\](?:[\s\S]*?\[\/download\])?/gi) || []).map(x => renderDownloads(x.replace(/\s(url|code|pwd)\s*=\s*"[^"]*"/gi, ''), true, '购买后可下载')).join('') : '';
 
   // 3. 决定最终下发的 Markdown（未购只发免费部分，含 TOC 锚点占位）
   //    TOC 从最终 HTML 提取，所以先用 freeProcessed 做占位
@@ -411,7 +428,7 @@ export async function postPage(req, env, cfg, url, cats, slug) {
       @media(max-width:640px){.pw-grid.two{grid-template-columns:1fr}}
       html[data-theme=dark] .pw-opt{background:#141722;border-color:#2a2f3c}html[data-theme=dark] .pw-vip{border-color:#7c3aed;background:#1a1530}html[data-theme=dark] .pw-perk{color:#b6bcc8}
       </style>`;
-    contentArea = freeBlock + lockBlock;
+    contentArea = freeBlock + (lockedDl ? `<div class="content md-content">${renderMd(lockedDl)}</div>` : '') + lockBlock;
   }
 
   // ── 上一篇 / 下一篇 ──
@@ -432,10 +449,10 @@ export async function postPage(req, env, cfg, url, cats, slug) {
   // ── 广告（每个广告位可放多张；顶部最多 2 张并排，侧边竖排） ──
   const parseAds = (raw, img1, link1) => {
     const list = String(raw || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => { const [a, b] = l.split('|').map(x => (x || '').trim()); return { img: a, link: b || '' }; }).filter(x => /^(https?:|\/)/.test(x.img));
-    if (!list.length && img1) list.push({ img: img1, link: link1 || '' });
+    if (!list.length && img1 && raw == null) list.push({ img: img1, link: link1 || '' });
     return list;
   };
-  const adItem = a => `<a class="ad-item" ${a.link ? `href="${esc(a.link)}" target="_blank" rel="sponsored noopener"` : ''}><img src="${esc(a.img)}" alt="广告" loading="lazy"><span class="ad-tag">广告</span></a>`;
+  const adItem = a => `<a class="ad-item" ${a.link ? `href="${esc(a.link)}" target="_blank" rel="sponsored noopener"` : ''}><img src="${esc(a.img)}" alt="广告" loading="lazy" onerror="this.closest('.ad-item').remove()"><span class="ad-tag">广告</span></a>`;
   const topAds = parseAds(cfg.ad_top_list, cfg.ad_top_img, cfg.ad_top_link).slice(0, 2);
   const sideAds = parseAds(cfg.ad_side_list, cfg.ad_side_img, cfg.ad_side_link).slice(0, 6);
   const topAd = topAds.length ? `<div class="ad-top n${topAds.length}">${topAds.map(adItem).join('')}</div>` : '';
@@ -470,7 +487,8 @@ export async function postPage(req, env, cfg, url, cats, slug) {
   </article>`;
 
   // ── video-wrap CSS + marked/hljs scripts ──
-  const extraHead = `<style>
+  const extraHead = DL_JS + `<style>
+${DL_CSS}
 .video-wrap{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:8px;margin:16px 0}
 .video-fallback{margin:-8px 0 16px;font-size:13px;text-align:right}
 .video-wrap iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}

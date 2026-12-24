@@ -1,5 +1,5 @@
 import { getSettings, setSetting } from './lib/settings.js';
-import { setSiteCfg } from './views.js';
+import { setSiteCfg, setCurPath, APP_VERSION, GITHUB_REPO } from './views.js';
 import { brandOk, brandFail } from './lib/brand.js';
 import { randHex, hashPassword, verifyPassword, safeEq } from './lib/crypto.js';
 import { head, esc, baseUrl, ogSvg } from './lib/seo.js';
@@ -35,7 +35,7 @@ export default {
 async function route(req, env) {
   if (!(await brandOk())) return brandFail();
   const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '') || '/', m = req.method;
-  const cfg = await getSettings(env); setSiteCfg(cfg);
+  const cfg = await getSettings(env); setSiteCfg(cfg); setCurPath(p);
 
   // 跨站 POST 保护（排除支付回调）
   if (m === 'POST' && !p.startsWith('/notify/')) {
@@ -191,6 +191,20 @@ async function admin(req, env, cfg, url, sub, cats) {
   if (sub === '/') {
     const r = await dashboard(env, cfg, url, ap);
     return typeof r === 'string' ? html(r, 200, { 'cache-control': 'no-store' }) : r;
+  }
+
+  // 检查更新（服务端请求 GitHub，避免浏览器跨域 / 国内网络问题）
+  if (sub === '/check-update') {
+    const repo = String(GITHUB_REPO || '').replace(/^https:\/\/github\.com\//, '').replace(/\/$/, '');
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || /你的用户名/.test(repo)) return Response.json({ msg: '未设置更新源' });
+    try {
+      const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { 'User-Agent': 'XQBLOG-update-check', Accept: 'application/vnd.github+json' }, cf: { cacheTtl: 3600 } });
+      if (r.status === 404) return Response.json({ msg: '暂无发布版本' });
+      if (!r.ok) return Response.json({ msg: '检查失败（' + r.status + '）' });
+      const j = await r.json(); const n = String(j.tag_name || '').replace(/^v/i, '');
+      const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+      return Response.json(n && cmp(n, APP_VERSION) > 0 ? { msg: '有新版本 v' + n + ' →', url: j.html_url } : { msg: '已是最新版本' });
+    } catch { return Response.json({ msg: '检查失败（网络）' }); }
   }
 
   // 文章管理

@@ -169,7 +169,7 @@ function editForm(ap, b) {
       : ''}
 
     <label>图片 URL（手填，上传优先）</label>
-    <input type="url" name="image_url" value="${esc(image_url)}"
+    <input type="text" name="image_url" value="${esc(image_url)}"
       placeholder="https://example.com/banner.jpg"
       style="margin-bottom:14px">
 
@@ -179,7 +179,7 @@ function editForm(ap, b) {
       style="margin-bottom:14px">
 
     <label>链接 URL（可选）</label>
-    <input type="url" name="link_url" value="${esc(link_url)}"
+    <input type="text" name="link_url" value="${esc(link_url)}"
       placeholder="https://example.com/page"
       style="margin-bottom:14px">
 

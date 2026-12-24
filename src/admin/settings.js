@@ -8,7 +8,7 @@ import { imgProcScript } from '../lib/imgproc.js';
 const PAY_GROUPS = ['支付按钮名称', '支付宝', 'EPay（易支付）', 'BEpusdt', 'HashPay', '个人收款码'];
 const STORAGE_GROUP = '存储驱动';
 const IMG_GROUP = '图片处理';
-const SITE_GROUPS = ['站点基本', '显示与分页', '广告与文章'];
+const SITE_GROUPS = ['站点基本', '显示与分页', '弹窗公告', '广告与文章'];
 
 export async function settingsAdmin(req, env, cfg, url, ap, sub, sess) {
   const m = req.method;
@@ -241,8 +241,9 @@ ${imgProcScript(C)}
       const f = await req.formData();
       const siteFields = FIELDS.filter(([g]) => SITE_GROUPS.includes(g)).flatMap(([, fs]) => fs);
       for (const [k] of siteFields) {
-        const v = String(f.get(k) || '');
-        await setSetting(env, k, v.trim());
+        const v = String(f.get(k) || '').trim();
+        if (k === 'popup_enabled') { await setSetting(env, k, f.get(k) === '1' ? '1' : '0'); continue; }
+        await setSetting(env, k, v);
       }
       saved = '1';
     }
@@ -257,6 +258,11 @@ ${imgProcScript(C)}
         return `<label>${esc(l)}</label><select name="${k}">${[['open', '开放注册（任何人可用邮箱注册）'], ['invite', '邀请码注册（需要你发的邀请码）'], ['closed', '关闭注册（只能由你在后台开账号）']].map(([o, tx]) => `<option value="${o}"${cur === o ? ' selected' : ''}>${tx}</option>`).join('')}</select>
           <p class="muted" style="font-size:12px;margin:4px 0 0">邀请码在「会员管理 → 邀请码」里生成。</p>`;
       }
+      if (k === 'popup_enabled') return `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="${k}" value="1" style="width:auto" ${v === '1' ? 'checked' : ''}> <b>${esc(l)}</b></label>`;
+      if (k === 'popup_freq') return `<label>${esc(l)}</label><select name="${k}">${[['always', '每次打开都弹'], ['daily', '每天弹一次'], ['once', '每人只弹一次（改内容后会重新弹）']].map(([o, x]) => `<option value="${o}"${(v || 'daily') === o ? ' selected' : ''}>${x}</option>`).join('')}</select>`;
+      if (k === 'popup_scope') return `<label>${esc(l)}</label><select name="${k}">${[['home', '只在首页弹'], ['all', '全站页面都弹']].map(([o, x]) => `<option value="${o}"${(v || 'home') === o ? ' selected' : ''}>${x}</option>`).join('')}</select>`;
+      if (k === 'popup_content') return `<label>${esc(l)}</label><textarea name="${k}" rows="4">${esc(v)}</textarea>`;
+      if (k === 'nav_links') return `<label>${esc(l)}</label><textarea name="${k}" rows="3" placeholder="👑 会员 | /vip&#10;关于我们 | /page/about">${esc(v)}</textarea>`;
       if (k === 'article_notice') {
         return `<label>${esc(l)}</label><textarea name="${k}" rows="4">${esc(latestCfg[k] ?? '文章部分内容可能来源于网络，仅供大家学习与参考，如有侵权请联系站长进行删除处理。\n需要进群交流学习的，添加 QQ群 xxxxxxx ，或者添加微信 xxxxxx\n需要投稿可联系站长免费换取付费资源，资源互换。')}</textarea>`;
       }

@@ -310,13 +310,15 @@ function datToSql(tables) {
 
 // ─── Write to D1 ─────────────────────────────────────────────────────────────
 
-async function writeToDb(env, { posts, categories }, mode = 'merge', dry = false) {
+const normT = t => String(t || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+async function writeToDb(env, { posts, categories: categories0 }, mode = 'merge', dry = false) {
+  let categories = categories0;
   const ts = now();
   // 文件内部先去重（slug 或标题相同只保留一篇）
   const seen = new Set(), list = [];
   let dupInFile = 0;
   for (const p of posts) {
-    const tk = 't:' + String(p.title || '').trim().toLowerCase(), sk = 's:' + p.slug;
+    const tk = 't:' + normT(p.title), sk = 's:' + p.slug;
     if (seen.has(tk) || seen.has(sk)) { dupInFile++; continue; }
     seen.add(tk); seen.add(sk); list.push(p);
   }
@@ -324,12 +326,12 @@ async function writeToDb(env, { posts, categories }, mode = 'merge', dry = false
   // 现有文章：按 slug / 标题索引
   const existing = (await env.DB.prepare('SELECT id,slug,title,content FROM posts').all()).results;
   const bySlug = new Map(existing.map(r => [r.slug, r]));
-  const byTitle = new Map(existing.map(r => [String(r.title || '').trim().toLowerCase(), r]));
+  const byTitle = new Map(existing.map(r => [normT(r.title), r]));
   const stat = { added: 0, merged: 0, skipped: dupInFile, unchanged: 0, categories: 0, dupInFile };
 
   const plan = [];
   for (const p of list) {
-    const hit = mode === 'overwrite' ? null : (bySlug.get(p.slug) || byTitle.get(String(p.title || '').trim().toLowerCase()));
+    const hit = mode === 'overwrite' ? null : (bySlug.get(p.slug) || byTitle.get(normT(p.title)));
     if (hit) {
       if (mode === 'skip') { stat.skipped++; continue; }
       if (String(hit.content || '') === String(p.content || '')) { stat.unchanged++; continue; }
@@ -343,6 +345,13 @@ async function writeToDb(env, { posts, categories }, mode = 'merge', dry = false
   if (mode === 'overwrite') await env.DB.prepare('DELETE FROM posts').run();
 
   // 分类
+  // 同名分类视为同一个（不区分大小写、去空格），不重复创建
+  const exCats = (await env.DB.prepare('SELECT id,slug,name FROM categories').all()).results;
+  const catByName = new Map(exCats.map(c => [String(c.name).trim().toLowerCase(), c]));
+  const seenName = new Set();
+  categories = categories.filter(c => { const k = String(c.name || c.nicename).trim().toLowerCase(); if (seenName.has(k)) return false; seenName.add(k); return true; });
+  const alias = {};
+  for (const c of categories) { const hit = catByName.get(String(c.name || '').trim().toLowerCase()); if (hit && hit.slug !== c.nicename) { alias[c.nicename] = hit.slug; catSlugs.add(c.nicename); } }
   const catStmts = categories.filter(c => !catSlugs.has(c.nicename)).map(c =>
     env.DB.prepare('INSERT OR IGNORE INTO categories(name,slug,description,sort,parent_id) VALUES(?,?,?,?,?)').bind(c.name, c.nicename, '', 0, null));
   for (let i = 0; i < catStmts.length; i += 100) await env.DB.batch(catStmts.slice(i, i + 100));
@@ -356,7 +365,8 @@ async function writeToDb(env, { posts, categories }, mode = 'merge', dry = false
   const usedSlugs = new Set(mode === 'overwrite' ? [] : existing.map(r => r.slug));
   const stmts = [];
   for (const { p, id } of plan) {
-    const catId = catSlugToId[p.catNicename] || null;
+    const catId = catSlugToId[alias[p.catNicename] || p.catNicename] || null;
+    p.tags = [...new Set(String(p.tags || '').split(/[,，]/).map(t => t.trim()).filter(Boolean).map(t => t.toLowerCase()))].map(k => String(p.tags).split(/[,，]/).map(t => t.trim()).find(t => t.toLowerCase() === k)).join(',');
     if (id) {
       stmts.push(env.DB.prepare(
         `UPDATE posts SET title=?,content=?,excerpt=CASE WHEN ?<>'' THEN ? ELSE excerpt END,category_id=COALESCE(?,category_id),
@@ -388,7 +398,7 @@ async function repairScan(env) {
     const c = String(r.content || '');
     if (normalizeText(c) !== c) fixText.push(r);
     if (looksHtml(c) && /\sclass=["']|\sstyle=["']|data-src=/i.test(c)) htmlPosts.push(r);
-    const t = String(r.title || '').trim().toLowerCase();
+    const t = normT(r.title);
     if (t) (groups[t] = groups[t] || []).push(r);
   }
   const dups = Object.values(groups).filter(g => g.length > 1);

@@ -1,4 +1,5 @@
 import { encrypt, decrypt } from './crypto.js';
+import { EXTRA_FIELDS } from './extras.js';
 
 export const SECRET_KEYS = [
   'alipay_private_key', 'alipay_public_key',
@@ -8,6 +9,7 @@ export const SECRET_KEYS = [
 ];
 
 export const FIELDS = [
+  ...EXTRA_FIELDS,
   ['站点基本', [
     ['site_name', '站点名称'],
     ['site_desc', '站点描述'],
@@ -30,6 +32,7 @@ export const FIELDS = [
     ['default_layout', '默认布局（list 或 card）'],
     ['video_autoplay', '文章视频自动播放（1=静音自动播放，0=不自动播放；默认 1）'],
     ['per_page', '每页文章数（默认 10）'],
+    ['nav_links', '顶部导航自定义链接（每行一个，格式：名称 | 链接，如 👑 会员 | /vip）'],
     ['footer_copyright', '页脚版权文字（留空则使用站点名称）'],
     ['footer_analytics', '统计代码（GA/百度等，原样插入 </body> 前）'],
   ]],

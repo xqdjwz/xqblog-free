@@ -18,6 +18,17 @@ function accessBadge(type, priceCents) {
 
 export async function postsAdmin(req, env, cfg, url, ap, sub) {
   const m = req.method;
+  if (sub === '/posts' && m === 'POST') {
+    const f = await req.formData();
+    if (f.get('_toid') === '1') {
+      // 按发布时间从早到晚重新编号 1、2、3…，旧链接存进 old_slug 自动 301 跳转
+      const rows = (await env.DB.prepare('SELECT id, slug, old_slug FROM posts ORDER BY created_at ASC, id ASC').all()).results;
+      const tmp = rows.map(r => env.DB.prepare("UPDATE posts SET slug='tmp-'||id, old_slug=CASE WHEN COALESCE(old_slug,'')='' AND slug NOT GLOB '[0-9]*' THEN slug ELSE old_slug END WHERE id=?").bind(r.id));
+      const fin = rows.map((r, i) => env.DB.prepare('UPDATE posts SET slug=? WHERE id=?').bind(String(i + 1), r.id));
+      for (const st of [tmp, fin]) for (let i = 0; i < st.length; i += 50) await env.DB.batch(st.slice(i, i + 50));
+      return new Response(null, { status: 302, headers: { location: '/' + ap + '/posts?toid=' + rows.length } });
+    }
+  }
   if (sub === '/post/tomd' && m === 'POST') {
     const f = await req.formData();
     const src = String(f.get('html') || '');
@@ -60,8 +71,9 @@ export async function postsAdmin(req, env, cfg, url, ap, sub) {
 
     const table = `<div class="admin-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <h3 style="margin:0">文章列表（共 ${rows.length}${more ? '+' : ''} 篇）</h3>
+        <h3 style="margin:0">文章列表（共 ${rows.length}${more ? '+' : ''} 篇）</h3>${url.searchParams.get('toid') ? `<span class="ok" style="padding:3px 10px;border-radius:6px;font-size:13px">✅ 已重新编号 ${esc(url.searchParams.get('toid'))} 篇</span>` : ''}
         <a href="/${ap}/post/new" class="btn btn-sm">✏ 写新文章</a>
+        <form method="post" action="/${ap}/posts" style="display:inline" onsubmit="return confirm('按发布时间从早到晚，把所有文章链接重新编号为 /p/1、/p/2、/p/3…？\n原来的中文或英文链接会自动 301 跳转到新链接。')"><input type="hidden" name="_toid" value="1"><button class="btn btn-sm btn-outline">🔢 链接按顺序编号 1、2、3</button></form>
       </div>
       <table>
         <tr><th>标题</th><th>分类</th><th>状态</th><th>阅读</th><th>时间</th><th>操作</th></tr>
@@ -110,7 +122,11 @@ export async function postsAdmin(req, env, cfg, url, ap, sub) {
     }
 
     const title = g('title').trim();
-    const slug = slugify(g('slug') || title);
+    // 链接：只允许小写字母、数字、横线；留空则用文章编号（数字）
+    let slug = g('slug').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+    if (slug && await env.DB.prepare('SELECT 1 FROM posts WHERE slug=? AND id<>?').bind(slug, isNew ? 0 : +mt[1]).first()) slug += '-' + Date.now().toString(36).slice(-3);
+    const oldRow = isNew ? null : await env.DB.prepare('SELECT slug, old_slug FROM posts WHERE id=?').bind(+mt[1]).first().catch(() => null);
+    if (!slug) slug = isNew ? String((((await env.DB.prepare("SELECT MAX(CAST(slug AS INTEGER)) n FROM posts WHERE slug GLOB '[0-9]*' AND slug NOT GLOB '*[^0-9]*'").first())?.n) || 0) + 1) : (oldRow && /^\d+$/.test(oldRow.slug) ? oldRow.slug : String((((await env.DB.prepare("SELECT MAX(CAST(slug AS INTEGER)) n FROM posts WHERE slug GLOB '[0-9]*' AND slug NOT GLOB '*[^0-9]*'").first())?.n) || 0) + 1));
     const catId = +g('category_id') || null;
     const tags = g('tags').split(',').map(t => t.trim()).filter(Boolean).join(',');
     const accessType = g('access_type') || 'free';
@@ -135,6 +151,7 @@ export async function postsAdmin(req, env, cfg, url, ap, sub) {
         'INSERT INTO posts(title,slug,category_id,excerpt,content,price_cents,access_type,cover,seo_title,seo_desc,og_image,published,pinned,tags,updated_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
       ).bind(...v, now()).run();
     } else {
+      if (oldRow && oldRow.slug && oldRow.slug !== slug && !oldRow.old_slug) await env.DB.prepare('UPDATE posts SET old_slug=? WHERE id=?').bind(oldRow.slug, +mt[1]).run().catch(() => {});
       await env.DB.prepare(
         'UPDATE posts SET title=?,slug=?,category_id=?,excerpt=?,content=?,price_cents=?,access_type=?,cover=?,seo_title=?,seo_desc=?,og_image=?,published=?,pinned=?,tags=?,updated_at=? WHERE id=?'
       ).bind(...v, +mt[1]).run();
@@ -185,8 +202,8 @@ export async function postsAdmin(req, env, cfg, url, ap, sub) {
         <input name="title" value="${esc(p.title || '')}" required placeholder="文章标题">
       </div>
       <div>
-        <label>Slug（URL，留空自动生成）</label>
-        <input name="slug" value="${esc(p.slug || '')}" placeholder="auto-generated">
+        <label>文章链接（留空 = 自动按顺序编号，如 /p/1、/p/2）</label>
+        <input name="slug" value="${esc(p.slug || '')}" placeholder="留空自动编号；也可填英文，如 christmas-code">
       </div>
     </div>
     <div class="form-row">
@@ -284,6 +301,7 @@ export async function postsAdmin(req, env, cfg, url, ap, sub) {
           localStorage.setItem('vd_mode', nx); location.reload();
         } },
         { name: 'image3', tipPosition: 'n', tip: '插入图片（本地上传 / 外链 / 媒体库）', icon: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 16H5V5h14Zm-5.1-6.6-2.8 3.6-2-2.4L6 17h12Z"/></svg>', click: function () { openImgDlg(); } },
+        { name: 'download', tipPosition: 'n', tip: '插入资源下载卡片', icon: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="#0ea5e9" d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4l3.3 3.3V4a1 1 0 0 1 1-1ZM4 19h16a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2Z"/></svg>', click: function () { openDlDlg(); } },
         { name: 'bilibili', tipPosition: 'n', tip: '插入哔哩哔哩视频', icon: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="#00a1d6" d="M17.8 4.6 16 6.4h1.9A3.1 3.1 0 0 1 21 9.5v7.4a3.1 3.1 0 0 1-3.1 3.1H6.1A3.1 3.1 0 0 1 3 16.9V9.5a3.1 3.1 0 0 1 3.1-3.1H8L6.2 4.6a.9.9 0 0 1 1.3-1.3L10.6 6.4h2.8l3.1-3.1a.9.9 0 0 1 1.3 1.3ZM6.1 8.3c-.7 0-1.2.5-1.2 1.2v7.4c0 .7.5 1.2 1.2 1.2h11.8c.7 0 1.2-.5 1.2-1.2V9.5c0-.7-.5-1.2-1.2-1.2Zm2.4 2.7c.5 0 .9.4.9.9v1.4a.9.9 0 0 1-1.8 0v-1.4c0-.5.4-.9.9-.9Zm7 0c.5 0 .9.4.9.9v1.4a.9.9 0 0 1-1.8 0v-1.4c0-.5.4-.9.9-.9Z"/></svg>', click: function () { insertVideo('bilibili'); } },
         { name: 'youtube', tipPosition: 'n', tip: '插入 YouTube 视频', icon: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="#ff0000" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9l5.8 3.1Z"/></svg>', click: function () { insertVideo('youtube'); } },
         '|',
@@ -377,6 +395,35 @@ export async function postsAdmin(req, env, cfg, url, ap, sub) {
       this.value = ''; libLoaded = false; libPage = 0; q('#idlg-grid').innerHTML = '';
       if (ok === files.length) { stEl.textContent = ''; closeDlg(); } else stEl.textContent += '（成功 ' + ok + ' 张）';
     };
+
+    // ── 资源下载卡片弹窗 ──
+    function openDlDlg() {
+      var d = document.getElementById('dl-dlg');
+      if (!d) {
+        d = document.createElement('div'); d.id = 'dl-dlg';
+        d.style.cssText = 'position:fixed;inset:0;background:#0007;z-index:9999;display:flex;align-items:center;justify-content:center';
+        d.innerHTML = '<div style="background:#fff;border-radius:12px;width:min(520px,94vw);padding:20px;max-height:90vh;overflow:auto"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>📦 插入资源下载卡片</b><span id="dl-x" style="cursor:pointer">✕</span></div>'
+          + '<label>资源名称 *</label><input id="dl-name" placeholder="例如：子比主题 9.2 开心版">'
+          + '<label>下载地址 *</label><input id="dl-url" placeholder="网盘分享链接，或本站文件地址">'
+          + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px"><div><label>文件大小</label><input id="dl-size" placeholder="如 25MB"></div><div><label>版本</label><input id="dl-ver" placeholder="如 v9.2"></div>'
+          + '<div><label>提取码</label><input id="dl-code" placeholder="网盘提取码"></div><div><label>解压密码</label><input id="dl-pwd" placeholder="可选"></div></div>'
+          + '<label>说明（可选）</label><input id="dl-desc" placeholder="一句话说明">'
+          + '<p style="font-size:12px;color:#64748b;margin:8px 0 0">💡 想要付费 / 会员才能下载：把卡片插在<b>付费分隔线下面</b>，没权限的人看不到下载地址。</p>'
+          + '<div style="text-align:right;margin-top:12px"><button type="button" class="btn" id="dl-ok">插入</button></div></div>';
+        document.body.appendChild(d);
+        d.querySelector('#dl-x').onclick = function () { d.style.display = 'none'; };
+        d.addEventListener('click', function (e) { if (e.target === d) d.style.display = 'none'; });
+        d.querySelector('#dl-ok').onclick = function () {
+          var g = function (id) { return document.getElementById(id).value.trim().replace(/"/g, '＂').replace(/\]/g, '】'); };
+          if (!g('dl-name') || !g('dl-url')) { alert('请填写资源名称和下载地址'); return; }
+          var s = '[download name="' + g('dl-name') + '" url="' + g('dl-url') + '"' + (g('dl-size') ? ' size="' + g('dl-size') + '"' : '') + (g('dl-ver') ? ' ver="' + g('dl-ver') + '"' : '') + (g('dl-code') ? ' code="' + g('dl-code') + '"' : '') + (g('dl-pwd') ? ' pwd="' + g('dl-pwd') + '"' : '') + ']';
+          s += g('dl-desc') ? g('dl-desc') + '[/download]' : '';
+          vd.insertValue('\\n\\n' + s + '\\n\\n'); d.style.display = 'none';
+          ['dl-name', 'dl-url', 'dl-size', 'dl-ver', 'dl-code', 'dl-pwd', 'dl-desc'].forEach(function (id) { document.getElementById(id).value = ''; });
+        };
+      }
+      d.style.display = 'flex';
+    }
     function insertVideo(kind) {
       var tip = kind === 'bilibili'
         ? '粘贴哔哩哔哩视频链接（如 https://www.bilibili.com/video/BV1xx411c7mD），或直接输入 BV 号：'
