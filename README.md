@@ -1,4 +1,4 @@
-<p align="center" style="font-size:72px;margin:0">📚</p>
+<p align="center" style="font-size:72px;margin:0">src/xqblog.png</p>
 
 <h1 align="center">XQBLOG 免费版</h1>
 
@@ -16,8 +16,6 @@
 <p align="center"><b>零服务器 · 零数据库费用 · 一条网址搞定前台和后台 · 黑夜模式 / SEO / 一键采集导入</b></p>
 
 <p align="center">
-📘 <a href="./网页版搭建教程（不用终端）.md"><b>网页版搭建教程（不用终端）</b></a> ·
-💻 <a href="./搭建教程.md">终端命令搭建教程</a> ·
 🍴 <a href="./Fork部署教程.md"><b>Fork 本仓库一键部署</b></a> ·
 📄 <a href="#常见问题">常见问题</a>
 </p>
