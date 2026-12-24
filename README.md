@@ -1,4 +1,5 @@
-<p align="center" style="font-size:72px;margin:0">src/xqblog.png</p>
+<div align="center">
+  <img src="docs/logo.svg" width="112" alt="XQBLOG 博客 Logo">
 
 <h1 align="center">XQBLOG 免费版</h1>
 
