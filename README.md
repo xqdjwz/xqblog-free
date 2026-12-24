@@ -1,9 +1,10 @@
 <div align="center">
-<img src="src/logo.svg" width="112" alt="XQBLOG 博客 Logo">
+  <img src="https://raw.githubusercontent.com/xqdjwz/xqblog-free/main/src/logo.svg" width="200" alt="XQBLOG 博客 Logo">
 
 <h1 align="center">XQBLOG 免费版</h1>
 
 <p align="center">基于 Cloudflare Workers + D1 + R2 的知识付费博客系统 · 纯内容博客 · 无支付 · 零交易</p>
+
 
 <p align="center">
 <a href="https://github.com/xqdjwz/xqblog-free/stargazers"><img src="https://img.shields.io/github/stars/xqdjwz/xqblog-free?style=flat-square&label=Stars&color=yellow" alt="Stars"></a>
