@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/xqdjwz/xqblog-free/main/src/logo.svg" width="200" alt="XQBLOG 博客 Logo">
+  <img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/logo.svg" width="200" alt="XQBLOG 博客 Logo">
 
 <h1 align="center">XQBLOG 免费版</h1>
 
