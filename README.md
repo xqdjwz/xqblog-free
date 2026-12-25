@@ -40,10 +40,11 @@
 
 ## 🖼️ 项目预览
 <p align="center">
-<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/popup.jpg" width="280" alt="弹窗广告效果">
+<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/popup.jpg" width="280" alt="博客列表模式">
+<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/popup02.jpg" width="280" alt="博客卡片模式">
 <img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/login.jpg" width="280" alt="管理员登录页">
 <br>
-<sub>弹窗广告效果 &nbsp;&nbsp;|&nbsp;&nbsp; 管理员登录页</sub>
+<sub>博客列表模式 &nbsp;&nbsp;|&nbsp;&nbsp; 博客卡片模式页 &nbsp;&nbsp;|&nbsp;&nbsp;管理员登录页</sub>
 </p>
 
 ## 🚀 快速开始
