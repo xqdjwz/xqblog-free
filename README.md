@@ -1,5 +1,5 @@
 <p align="center">
-<img src="./src/logo.svg" width="200" alt="XQBLOG 博客 Logo">
+<img src="./src/xqblog.png" width="200" alt="XQBLOG 博客 Logo">
 </p>
 
 <h1 align="center">XQBLOG 免费版</h1>
