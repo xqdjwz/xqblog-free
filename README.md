@@ -40,12 +40,13 @@
 
 ## 🖼️ 项目预览
 <p align="center">
-<img src="./src/list.jpg" width="310" alt="博客列表模式">
-<img src="./src/card.jpg" width="510" alt="博客卡片模式">
-<img src="./src/login.jpg" width="310" alt="管理员登录页">
+<img src="./src/list.jpg" height="260" alt="博客列表模式">
+<img src="./src/card.jpg" height="260" alt="博客卡片模式">
+<img src="./src/login.jpg" height="260" alt="管理员登录页">
 <br>
 <sub>博客列表模式 &nbsp;&nbsp;|&nbsp;&nbsp; 博客卡片模式 &nbsp;&nbsp;|&nbsp;&nbsp; 管理员登录页</sub>
 </p>
+
 
 ## 🚀 快速开始
 
