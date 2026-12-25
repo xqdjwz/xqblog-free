@@ -1,5 +1,5 @@
 <p align="center">
-<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/logo.svg" width="200" alt="XQBLOG 博客 Logo">
+<img src="./src/logo.svg" width="200" alt="XQBLOG 博客 Logo">
 </p>
 
 <h1 align="center">XQBLOG 免费版</h1>
@@ -40,10 +40,11 @@
 
 ## 🖼️ 项目预览
 <p align="center">
-<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/preview1.jpg" width="420" alt="弹窗广告+管理员登录页">
-<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/preview2.jpg" width="420" alt="博客卡片列表首页">
+<img src="./src/list.jpg" width="300" alt="博客列表模式">
+<img src="./src/card.jpg" width="300" alt="博客卡片模式">
+<img src="./src/login.jpg" width="300" alt="管理员登录页">
 <br>
-<sub>弹窗广告&登录页 &nbsp;&nbsp;|&nbsp;&nbsp; 博客卡片流首页</sub>
+<sub>博客列表模式 &nbsp;&nbsp;|&nbsp;&nbsp; 博客卡片模式 &nbsp;&nbsp;|&nbsp;&nbsp; 管理员登录页</sub>
 </p>
 
 ## 🚀 快速开始
