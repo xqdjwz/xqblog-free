@@ -1,5 +1,5 @@
 <p align="center">
-<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/logo.svg" width="200" alt="XQBLOG 博客 Logo">
+<img src="https://cdn.jsdelivr.net/gh/xqdjwz/src/logo.svg" width="200" alt="XQBLOG 博客 Logo">
 </p>
 
 <h1 align="center">XQBLOG 免费版</h1>
@@ -42,9 +42,8 @@
 <p align="center">
 <img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/popup.jpg" width="280" alt="弹窗广告效果">
 <img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/login.jpg" width="280" alt="管理员登录页">
-<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/admin.jpg" width="280" alt="后台管理面板">
 <br>
-<sub>弹窗广告效果 &nbsp;&nbsp;|&nbsp;&nbsp; 管理员登录页 &nbsp;&nbsp;|&nbsp;&nbsp; 后台管理面板</sub>
+<sub>弹窗广告效果 &nbsp;&nbsp;|&nbsp;&nbsp; 管理员登录页</sub>
 </p>
 
 ## 🚀 快速开始
