@@ -39,23 +39,12 @@
 本版本（**免费版**）所有文章公开免费，**不含任何支付、交易或会员功能**。想要游客付费阅读、或全站会员体系，见下方版本对比。
 
 ## 🖼️ 项目预览
-
 <p align="center">
-<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/popup.jpg" width="360" alt="弹窗广告效果">
-<br/>
-<sub>弹窗广告效果</sub>
-</p>
-
-<p align="center">
-<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/login.jpg" width="360" alt="管理员登录页">
-<br/>
-<sub>管理员登录页</sub>
-</p>
-
-<p align="center">
-<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/admin.jpg" width="700" alt="后台管理面板">
-<br/>
-<sub>后台管理面板</sub>
+<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/popup.jpg" width="280" alt="弹窗广告效果">
+<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/login.jpg" width="280" alt="管理员登录页">
+<img src="https://cdn.jsdelivr.net/gh/xqdjwz/xqblog-free@main/src/admin.jpg" width="280" alt="后台管理面板">
+<br>
+<sub>弹窗广告效果 &nbsp;&nbsp;|&nbsp;&nbsp; 管理员登录页 &nbsp;&nbsp;|&nbsp;&nbsp; 后台管理面板</sub>
 </p>
 
 ## 🚀 快速开始
